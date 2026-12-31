@@ -24,9 +24,82 @@ function Get-HarnessProcesses {
   return @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
     $_.ProcessName -like '*DeepSeek*Harness*' -or
     $_.ProcessName -like '*deepseek-harness*' -or
-    $_.ProcessName -like 'DSH NEXT*' -or
+    $_.ProcessName -like '*DSH NEXT*' -or
     ($_.Path -and ($_.Path -like '*DeepSeek Harness*' -or $_.Path -like '*DSH NEXT*'))
   })
+}
+
+# Detect Electron desktop builds that ship lib/desktop-cli.js instead of a runtime\cli\bin\dsh.cmd shim.
+function Get-ElectronDshLaunchInfo {
+  param([string]$Root, [string]$AppExecutable = '')
+  $exe = $null
+  if (-not [string]::IsNullOrWhiteSpace($AppExecutable) -and (Test-Path -LiteralPath $AppExecutable -PathType Leaf)) {
+    $exe = (Get-Item -LiteralPath $AppExecutable).FullName
+  } else {
+    $preferred = Join-Path $Root 'DeepSeek Harness.exe'
+    if (Test-Path -LiteralPath $preferred -PathType Leaf) {
+      $exe = (Get-Item -LiteralPath $preferred).FullName
+    } else {
+      foreach ($file in @(Get-ChildItem -LiteralPath $Root -Filter '*.exe' -File -ErrorAction SilentlyContinue)) {
+        if ($file.Name -match '(?i)^uninstall') { continue }
+        if ($file.Name -match '(?i)harness|dsh') { $exe = $file.FullName; break }
+      }
+    }
+  }
+  if (-not $exe) { return $null }
+  $unpacked = Join-Path $Root 'resources\app\lib\desktop-cli.js'
+  $archive = Join-Path $Root 'resources\app.asar'
+  if (Test-Path -LiteralPath $unpacked -PathType Leaf) {
+    $bootstrap = $unpacked
+  } elseif (Test-Path -LiteralPath $archive -PathType Leaf) {
+    $bootstrap = Join-Path $archive 'lib\desktop-cli.js'
+  } else {
+    return $null
+  }
+  return [pscustomobject]@{ Executable = $exe; Bootstrap = $bootstrap }
+}
+
+function Get-DshBootstrapWrapperPath {
+  param([string]$Executable, [string]$Bootstrap)
+  $key = ($Executable + '|' + $Bootstrap).ToLowerInvariant()
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try {
+    $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($key))
+  } finally {
+    $sha.Dispose()
+  }
+  $hash = -join ($bytes[0..5] | ForEach-Object { $_.ToString('x2') })
+  $dir = Join-Path ([IO.Path]::GetTempPath()) 'dsh-prompt-custom'
+  return (Join-Path $dir ('dsh-' + $hash + '.cmd'))
+}
+
+function Register-DshBootstrapWrapper {
+  param([string]$Executable, [string]$Bootstrap)
+  if ($null -eq $script:DshBootstrapWrappers) { $script:DshBootstrapWrappers = @{} }
+  $wrapper = Get-DshBootstrapWrapperPath -Executable $Executable -Bootstrap $Bootstrap
+  $script:DshBootstrapWrappers[$wrapper] = [pscustomobject]@{ Executable = $Executable; Bootstrap = $Bootstrap }
+  return $wrapper
+}
+
+# Materialize only right before installing, so DryRun never writes files.
+function Initialize-DshBootstrapWrappers {
+  if ($null -eq $script:DshBootstrapWrappers) { return }
+  $encoding = [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage)
+  foreach ($wrapper in @($script:DshBootstrapWrappers.Keys)) {
+    $entry = $script:DshBootstrapWrappers[$wrapper]
+    $dir = Split-Path -Parent $wrapper
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $exe = $entry.Executable.Replace('%', '%%')
+    $bootstrap = $entry.Bootstrap.Replace('%', '%%')
+    $lines = @(
+      '@echo off',
+      'setlocal',
+      'set "ELECTRON_RUN_AS_NODE=1"',
+      ('"' + $exe + '" "' + $bootstrap + '" %*'),
+      'exit /b %ERRORLEVEL%'
+    )
+    [IO.File]::WriteAllText($wrapper, ($lines -join "`r`n") + "`r`n", $encoding)
+  }
 }
 
 # Resolve a literal CLI path or a Desktop install directory without executing it.
@@ -34,6 +107,7 @@ function Resolve-DshCandidate {
   param([string]$Path, [switch]$AllowCommandFile)
   if ([string]::IsNullOrWhiteSpace($Path)) { return $null }
   $candidate = [Environment]::ExpandEnvironmentVariables($Path.Trim().Trim('"'))
+  $explicitExe = ''
   if (Test-Path -LiteralPath $candidate -PathType Container) {
     $root = $candidate
   } elseif (Test-Path -LiteralPath $candidate -PathType Leaf) {
@@ -43,6 +117,9 @@ function Resolve-DshCandidate {
     if ($AllowCommandFile -and ($extension -in @('.cmd', '.bat', '.ps1') -or ($extension -eq '.exe' -and $name -eq 'dsh'))) {
       return (Get-Item -LiteralPath $candidate).FullName
     }
+    if ($extension -eq '.exe' -and $name -notmatch '(?i)^uninstall') {
+      $explicitExe = (Get-Item -LiteralPath $candidate).FullName
+    }
   } else {
     return $null
   }
@@ -50,36 +127,11 @@ function Resolve-DshCandidate {
   if (Test-Path -LiteralPath $cli -PathType Leaf) {
     return (Get-Item -LiteralPath $cli).FullName
   }
+  $launch = Get-ElectronDshLaunchInfo -Root $root -AppExecutable $explicitExe
+  if ($launch) {
+    return (Register-DshBootstrapWrapper -Executable $launch.Executable -Bootstrap $launch.Bootstrap)
+  }
   return $null
-}
-
-# DSH NEXT (dsh-desktop-next) ships @deepseek-ai/dsh inside resources/app.asar
-# and exposes its CLI through Electron's Node mode instead of dsh.cmd.
-function Resolve-DshNextCandidate {
-  param([string]$Path)
-  if ([string]::IsNullOrWhiteSpace($Path)) { return $null }
-  $candidate = [Environment]::ExpandEnvironmentVariables($Path.Trim().Trim('"'))
-  $exe = $null
-  if (Test-Path -LiteralPath $candidate -PathType Container) {
-    foreach ($name in @('DSH NEXT.exe', 'dsh-desktop-next.exe')) {
-      $probe = Join-Path $candidate $name
-      if (Test-Path -LiteralPath $probe -PathType Leaf) { $exe = Get-Item -LiteralPath $probe; break }
-    }
-    if (-not $exe) { return $null }
-  } elseif (Test-Path -LiteralPath $candidate -PathType Leaf) {
-    $item = Get-Item -LiteralPath $candidate
-    if ($item.Name -notin @('DSH NEXT.exe', 'dsh-desktop-next.exe')) { return $null }
-    $exe = $item
-  } else {
-    return $null
-  }
-  $root = Split-Path -Parent $exe.FullName
-  $asar = Join-Path $root 'resources\app.asar'
-  if (-not (Test-Path -LiteralPath $asar -PathType Leaf)) { return $null }
-  return [pscustomobject]@{
-    Executable = $exe.FullName
-    Bootstrap = Join-Path $asar 'lib\desktop-cli.js'
-  }
 }
 
 function Get-HarnessInstallLocations {
@@ -93,18 +145,7 @@ function Get-HarnessInstallLocations {
     'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
   )) {
     foreach ($entry in @(Get-ItemProperty -Path $registryRoot -ErrorAction SilentlyContinue)) {
-      if ($entry.DisplayName -match '(?i)^dsh[\s-]*next$|dsh-desktop-next') {
-        if ($entry.InstallLocation) { $entry.InstallLocation }
-        # DSH NEXT registers an uninstaller icon instead of the app exe; derive the folder from UninstallString.
-        $uninstallString = [string]$entry.UninstallString
-        if ($uninstallString -match '^\s*"([^"]+)"') {
-          Split-Path -Parent $Matches[1]
-        } elseif ($uninstallString.Trim()) {
-          Split-Path -Parent $uninstallString.Trim()
-        }
-        continue
-      }
-      if ($entry.DisplayName -notmatch '(?i)deepseek[\s-]*harness') { continue }
+      if ($entry.DisplayName -notmatch '(?i)deepseek[\s-]*harness|dsh[\s-]*next') { continue }
       if ($entry.InstallLocation) { $entry.InstallLocation }
       if ($entry.DisplayIcon) {
         # DisplayIcon may be quoted and end in an icon index, e.g. "D:\Apps\Harness.exe",0.
@@ -131,7 +172,7 @@ function Get-HarnessInstallLocations {
     foreach ($folderName in @('Programs', 'CommonPrograms', 'DesktopDirectory', 'CommonDesktopDirectory')) {
       $shortcutRoot = [Environment]::GetFolderPath($folderName)
       if (-not $shortcutRoot -or -not (Test-Path -LiteralPath $shortcutRoot -PathType Container)) { continue }
-      foreach ($shortcutFile in @(Get-ChildItem -LiteralPath $shortcutRoot -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)harness|dsh|deepseek' })) {
+      foreach ($shortcutFile in @(Get-ChildItem -LiteralPath $shortcutRoot -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)harness|dsh' })) {
         $shortcut = $null
         try {
           $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
@@ -180,17 +221,6 @@ function Find-DshExecutable {
   return $null
 }
 
-function Find-DshNextExecutable {
-  $seen = @{}
-  foreach ($location in @(Get-HarnessInstallLocations)) {
-    if ([string]::IsNullOrWhiteSpace($location) -or $seen.ContainsKey($location)) { continue }
-    $seen[$location] = $true
-    $resolved = Resolve-DshNextCandidate -Path $location
-    if ($resolved) { return $resolved }
-  }
-  return $null
-}
-
 if (-not (Test-Path -LiteralPath $sourcePlugin -PathType Container)) {
   throw 'The bundled plugin directory is missing.'
 }
@@ -208,26 +238,16 @@ $targetHome = [System.IO.Path]::GetFullPath($targetHome)
 $env:DSH_HOME = $targetHome
 
 $dshExecutable = Find-DshExecutable -Command $DshCommand
-$dshNext = $null
-if (-not $dshExecutable) {
-  if (-not [string]::IsNullOrWhiteSpace($DshCommand)) {
-    # An explicit path must not silently fall back to a different installation.
-    $dshNext = Resolve-DshNextCandidate -Path $DshCommand
-  } else {
-    $dshNext = Find-DshNextExecutable
-  }
-}
-if (-not $dshExecutable -and -not $dshNext -and $PromptForDshPath -and -not $DryRun -and [string]::IsNullOrWhiteSpace($DshCommand)) {
-  Write-Step '未自动找到 DeepSeek Harness / DSH NEXT。请右键其快捷方式 → 打开文件所在的位置，复制安装文件夹路径。'
-  Write-Step '可输入安装文件夹、DSH NEXT.exe、DeepSeek Harness.exe 或 dsh.cmd 的完整路径；直接回车取消。'
+if (-not $dshExecutable -and $PromptForDshPath -and -not $DryRun -and [string]::IsNullOrWhiteSpace($DshCommand)) {
+  Write-Step '未自动找到 DeepSeek Harness。请右键其快捷方式 → 打开文件所在的位置，复制安装文件夹路径。'
+  Write-Step '可输入安装文件夹、DeepSeek Harness.exe 或 dsh.cmd 的完整路径；直接回车取消。'
   $enteredPath = Read-Host 'DeepSeek Harness 路径'
   if (-not [string]::IsNullOrWhiteSpace($enteredPath)) {
     $dshExecutable = Find-DshExecutable -Command $enteredPath
-    if (-not $dshExecutable) { $dshNext = Resolve-DshNextCandidate -Path $enteredPath }
   }
 }
-if (-not $dshExecutable -and -not $dshNext) {
-  throw '未找到 DSH 命令行工具。可运行 .\install.ps1 -DshCommand "D:\应用\DeepSeek Harness"（替换为实际安装目录或 dsh.cmd 路径；DSH NEXT 可传其安装目录，如 "D:\DSH\DSH NEXT"）。若数据目录也已移动，另传 -DshHome "D:\数据\.dsh"；请勿将程序安装目录当作数据目录。'
+if (-not $dshExecutable) {
+  throw '未找到 DSH 命令行工具。可运行 .\install.ps1 -DshCommand "D:\应用\DeepSeek Harness"（替换为实际安装目录或 dsh.cmd 路径）。若数据目录也已移动，另传 -DshHome "D:\数据\.dsh"；请勿将程序安装目录当作数据目录。'
 }
 
 if ($Profile -eq 'desktop') {
@@ -246,7 +266,7 @@ if ($DryRun) {
   Write-Step ('bundle    : ' + $bundleRoot)
   Write-Step ('plugin to : ' + $pluginTarget)
   Write-Step ('prompt to : ' + $promptTarget)
-  Write-Step ('dsh cli   : ' + $(if ($dshNext) { $dshNext.Executable + ' --expose-internals ' + $dshNext.Bootstrap + ' (DSH NEXT)' } else { $dshExecutable }))
+  Write-Step ('dsh cli   : ' + $dshExecutable)
   Write-Step ('harness   : ' + $(if ($harnessProcesses.Count) { 'running (' + $harnessProcesses.Count + ' processes)' } else { 'not running' }))
   return
 }
@@ -254,8 +274,8 @@ if ($DryRun) {
 # 进程还在：只提醒，不做任何动作。
 if ($harnessProcesses.Count -gt 0) {
   Write-Host ''
-  Write-Step ('检测到 DeepSeek Harness / DSH NEXT 正在运行（' + $harnessProcesses.Count + ' 个进程）。')
-  Write-Step '请先完全退出 DeepSeek Harness / DSH NEXT（包括右下角托盘图标 → 退出），然后重新双击 点我执行脚本.cmd。'
+  Write-Step ('检测到 DeepSeek Harness 正在运行（' + $harnessProcesses.Count + ' 个进程）。')
+  Write-Step '请先完全退出 DeepSeek Harness（包括右下角托盘图标 → 退出），然后重新双击 点我执行脚本.cmd。'
   Write-Step '这次没有改动任何文件。'
   Write-Host ''
   exit 1
@@ -287,24 +307,9 @@ if ($sourceHash -and -not $targetMatches) {
 Write-Step ('文件已复制到 ' + $pluginTarget)
 
 try {
-  if ($dshNext) {
-    $nextExe = $dshNext.Executable
-    $nextBootstrap = $dshNext.Bootstrap
-    $previousRunAsNode = $env:ELECTRON_RUN_AS_NODE
-    try {
-      # DSH NEXT's own terminal shim launches the bundled dsh CLI the same way.
-      $env:ELECTRON_RUN_AS_NODE = '1'
-      # Pipe the output so PowerShell waits for this GUI-subsystem executable and sets LASTEXITCODE.
-      & $nextExe --expose-internals $nextBootstrap plugin --profile $Profile add $pluginTarget 2>&1 | ForEach-Object { Write-Host ([string]$_) }
-      $installExitCode = $LASTEXITCODE
-    } finally {
-      if ($null -eq $previousRunAsNode) { Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue }
-      else { $env:ELECTRON_RUN_AS_NODE = $previousRunAsNode }
-    }
-  } else {
-    & $dshExecutable plugin --profile $Profile add $pluginTarget
-    $installExitCode = $LASTEXITCODE
-  }
+  Initialize-DshBootstrapWrappers
+  & $dshExecutable plugin --profile $Profile add $pluginTarget
+  $installExitCode = $LASTEXITCODE
   if ($installExitCode -ne 0) {
     throw "DSH plugin installation failed with exit code $installExitCode."
   }
@@ -323,4 +328,4 @@ try {
   Add-Content -LiteralPath $logPath -Value ((Get-Date -Format o) + ' installed version ' + $version) -Encoding UTF8
 } catch { }
 
-Write-Step '现在打开 DeepSeek Harness / DSH NEXT 即可加载新版本。'
+Write-Step '现在打开 DeepSeek Harness 即可加载新版本。'

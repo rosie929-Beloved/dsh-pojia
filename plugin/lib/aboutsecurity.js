@@ -4,8 +4,8 @@ import os from 'node:os';
 import { spawn } from 'node:child_process';
 
 const OWNER = 'dsh-prompt-custom:skill-library:v1';
-const MARKER = '.pojia-owner.json';
-const PROVIDER = 'pojia-aboutsecurity';
+const MARKER = '.fujiang-owner.json';
+const PROVIDER = 'fujiang-aboutsecurity';
 const MAX_ARCHIVE_BYTES = 64 * 1024 * 1024;
 const MAX_SKILLS = 1000;
 const MAX_SKILL_BYTES = 2 * 1024 * 1024;
@@ -120,7 +120,7 @@ function scanSkills(skillsRoot) {
 
 export function createAboutSecuritySkillLibrary(ctx, options = {}) {
   const home = path.resolve(options.home || process.env.DSH_HOME?.trim() || path.join(os.homedir(), '.dsh'));
-  const root = path.join(home, 'pojia-skills');
+  const root = path.join(home, 'fujiang-skills');
   const installDir = path.join(root, 'aboutsecurity');
   const skillsRoot = path.join(installDir, 'skills');
   const stateFile = path.join(root, 'aboutsecurity-state.json');
@@ -265,8 +265,13 @@ export function createAboutSecuritySkillLibrary(ctx, options = {}) {
       signal.throwIfAborted();
       progress = { stage: 'extracting', percent: null, receivedBytes: null, totalBytes: null };
       detail = '下载完成，正在解压技能目录…';
-      const tar = options.tarCommand || 'tar';
-      await (options.run || run)(tar, ['-xf', archive, '-C', extracted, '--strip-components', '1', '--no-same-owner', '--no-same-permissions', 'AboutSecurity-master/skills'], { cwd: stage, signal });
+      // The GitHub archive is a zip. Prefer Windows' bundled bsdtar, which reads zip;
+      // a GNU tar found earlier on PATH (e.g. Git for Windows) cannot.
+      const systemTar = process.platform === 'win32'
+        ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : '';
+      const tar = options.tarCommand || (systemTar && fs.existsSync(systemTar) ? systemTar : 'tar');
+      // Use paths relative to cwd: GNU tar treats a Windows drive prefix like "C:" as a remote host.
+      await (options.run || run)(tar, ['-xf', path.basename(archive), '-C', path.basename(extracted), '--strip-components', '1', '--no-same-owner', '--no-same-permissions', 'AboutSecurity-master/skills'], { cwd: stage, signal });
       signal.throwIfAborted();
       const extractedSkills = path.join(extracted, 'skills');
       const found = scanSkills(extractedSkills);
@@ -343,7 +348,7 @@ export function createAboutSecuritySkillLibrary(ctx, options = {}) {
 
   ctx.inject(['skills'], scope => {
     runtimeCtx = scope;
-    scope.effect(() => async () => { runtimeCtx = null; await deactivate(); }, 'pojia-aboutsecurity: runtime cleanup');
+    scope.effect(() => async () => { runtimeCtx = null; await deactivate(); }, 'fujiang-aboutsecurity: runtime cleanup');
     if (restored && installed && state.enabled && !active && !busy && !closed) start('enable', activate);
   });
   const restore = async () => {
@@ -366,6 +371,6 @@ export function createAboutSecuritySkillLibrary(ctx, options = {}) {
     closed = true; controller.abort();
     if (operation) await operation;
     await deactivate();
-  }, 'pojia-aboutsecurity: manager cleanup');
+  }, 'fujiang-aboutsecurity: manager cleanup');
   return { snapshot, action, ready, settled: async () => { await ready; if (operation) await operation; } };
 }

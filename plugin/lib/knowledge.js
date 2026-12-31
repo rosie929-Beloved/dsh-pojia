@@ -3,7 +3,7 @@
 // 与 skills.js（REA，按需下载）、aboutsecurity.js（按需下载）不同，本库的语料
 // **随插件分发**：plugin/knowledge/ 下的 markdown 就是这个插件自己的文件。
 // 因此这里没有下载、没有解压、没有 npm、没有网络 —— 唯一的磁盘动作是读写
-// $DSH_HOME/pojia-skills/knowledge-state.json 里的一个布尔开关。
+// $DSH_HOME/fujiang-skills/knowledge-state.json 里的一个布尔开关。
 //
 // 为什么按「分类」注册成多个 skill 而不是一条大 skill：
 //   模型看到的是每个 skill 的 name+description（<available_skills> 目录），
@@ -24,8 +24,8 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const OWNER = 'dsh-prompt-custom:skill-library:v1';
-const MARKER = '.pojia-owner.json';
-const PROVIDER = 'pojia-knowledge';
+const MARKER = '.fujiang-owner.json';
+const PROVIDER = 'fujiang-knowledge';
 const VERSION = '1.3.1'
 
 /** 与 skills.js / aboutsecurity.js 同款目录主权标记（同一根目录，同一个 owner）。 */
@@ -93,7 +93,7 @@ function parseFrontmatter(markdown) {
 
 export function createKnowledgeLibrary(ctx, options = {}) {
   const home = path.resolve(options.home || process.env.DSH_HOME?.trim() || path.join(os.homedir(), '.dsh'));
-  const root = path.join(home, 'pojia-skills');
+  const root = path.join(home, 'fujiang-skills');
   const stateFile = path.join(root, 'knowledge-state.json');
   const corpus = path.resolve(options.corpus || DEFAULT_CORPUS);
 
@@ -300,7 +300,7 @@ export function createKnowledgeLibrary(ctx, options = {}) {
 
   ctx.inject(['skills'], (scope) => {
     runtimeCtx = scope;
-    scope.effect(() => async () => { runtimeCtx = null; deactivate(); }, 'pojia-knowledge: runtime cleanup');
+    scope.effect(() => async () => { runtimeCtx = null; deactivate(); }, 'fujiang-knowledge: runtime cleanup');
     if (restored && state.enabled && !active && !busy && !closed) start('enable', async () => { activate(); });
   });
 
@@ -325,7 +325,7 @@ export function createKnowledgeLibrary(ctx, options = {}) {
   ctx.effect(() => async () => {
     closed = true;
     deactivate();
-  }, 'pojia-knowledge: manager cleanup');
+  }, 'fujiang-knowledge: manager cleanup');
 
   const listForTest = async () => categories();
   return { listForTest, snapshot, action, catalog, ready, settled: async () => { await ready; }, resetCache: () => { cache = null; } };

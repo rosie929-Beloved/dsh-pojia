@@ -1,10 +1,9 @@
-# 破甲
+# xy破甲（破甲）
 
-DeepSeek Harness破甲插件，激活词破甲，所有东西直接大白话问，内含技能库skill下载与调用、漏洞知识库poc利用、漏洞报告更新和全自动授权渗透。
+xy破甲（破甲）：DeepSeek Harness破甲插件，激活词xy，所有东西直接大白话问，内含技能库skill下载与调用、漏洞知识库poc利用、漏洞报告更新和全自动授权渗透。当前版本：0.20.13，附免责声明。插件图片看最下面
 
 本项目将 `@deepseek-ai/dsh-prompt-custom` 安装到 DeepSeek Harness 的配置目录。插件程序位于 `plugin/`，提示词配置单独保存在 `prompt-custom.json`。
 
-好用麻烦点个star，谢谢了！
 ## 下载与安装
 
 在仓库页面点击 **Code → Download ZIP**（代码 → 下载压缩包），解压后安装；也可以使用 Git 克隆本仓库。
@@ -41,6 +40,8 @@ DeepSeek Harness破甲插件，激活词破甲，所有东西直接大白话问�
 
 `-DshCommand` 也接受 `DeepSeek Harness.exe` 或 `dsh.cmd` 的完整路径；`-Profile` 可指定配置名称，未传 `-DshHome` 时继续遵循已有的 `DSH_HOME` 设置。
 
+安装器支持自定义安装目录和程序名（如 `D:\DSH\DSH NEXT\DSH NEXT.exe`）。若该版本没有 `resources\runtime\cli\bin\dsh.cmd`，但带有 Electron 桌面外壳（`resources\app\lib\desktop-cli.js` 或 `resources\app.asar`），安装器会在临时目录生成一个仅本次安装使用的 `dsh-<hash>.cmd` 包装脚本，通过 `ELECTRON_RUN_AS_NODE=1` 调用内置命令行完成插件注册。
+
 安装时，脚本将插件复制到 `$DSH_HOME\local-plugins\dsh-prompt-custom`，通过 `dsh plugin --profile <profile> add <path>` 注册，并将附带的提示词配置复制到 `$DSH_HOME\prompt-custom.json`。如果已有配置与新配置不同，会先在原文件旁备份；注册失败且存在备份时，会恢复原提示词配置。未设置 `DSH_HOME` 时，默认使用 `$env:USERPROFILE\.dsh`。
 
 安装成功后，脚本会尝试在旁边的 `install.log` 中记录时间和版本；该文件不是完整的运行日志。
@@ -73,7 +74,7 @@ Get-ChildItem -LiteralPath .\plugin -Force | ForEach-Object {
 
 ## 插件界面与提示词配置
 
-插件在输入框附近提供“破甲”状态开关（启用后显示“已破甲”）和设置入口，可以启用或关闭提示词注入。设置面板提供以下功能：
+插件在输入框附近提供“xy破甲”状态开关和设置入口，可以启用或关闭提示词注入。设置面板提供以下功能：
 
 - **漏洞报告**：持久化保存人工智能写入的漏洞记录，按严重、高危、中危、低危、信息等等级查看。
 - **自定义提示词**：编辑提示词配置。
@@ -137,7 +138,7 @@ REA 需要兼容的 Node.js 版本：`^22.23.4 || ^24.22.1 || >=26.12.1`。插�
 
 每个条目以 Markdown 文件保存，元数据包括 `title`、`cve`、`severity`、`cvss`、`product`、`versions`、`ports`、`keywords` 等，并包含指纹、前置条件、PoC、利用步骤、修复与缓解、参考资料等内容。加载条目时会重新读取文件，知识库内容更新后可在后续调用中生效；分类定义位于 `lib/knowledge.js`，调整分类后需要重新加载插件。
 
-知识库默认开启，开关状态保存在 `$DSH_HOME/pojia-skills/knowledge-state.json`。关闭后停止向人工智能提供相关知识内容，原始文件仍保留在本地；由于知识库已经随包提供，不需要额外安装或下载。
+知识库默认开启，开关状态保存在 `$DSH_HOME/fujiang-skills/knowledge-state.json`。关闭后停止向人工智能提供相关知识内容，原始文件仍保留在本地；由于知识库已经随包提供，不需要额外安装或下载。
 
 ## 兼容性与验证范围
 
@@ -156,4 +157,23 @@ REA 需要兼容的 Node.js 版本：`^22.23.4 || ^24.22.1 || >=26.12.1`。插�
 
 使用说明与责任边界请参阅 [免责声明](./DISCLAIMER.md)。项目名称及对 DeepSeek 的提及不代表官方背书。
 
-搜索关键词：**破甲、深度求索、人工智能安全评估、技能库、漏洞知识库**。
+搜索关键词：**xy破甲、破甲、深度求索、人工智能安全评估、技能库、漏洞知识库**。
+
+
+## 功能效果图
+
+### 自定义提示词
+
+![自定义提示词](./docs/screenshots/01-custom-prompt.png)
+
+### 技能库
+
+![技能库](./docs/screenshots/02-skills.png)
+
+### 知识库
+
+![知识库](./docs/screenshots/03-knowledge.png)
+
+### 渗透作业链
+
+![渗透作业链](./docs/screenshots/04-workflow.png)

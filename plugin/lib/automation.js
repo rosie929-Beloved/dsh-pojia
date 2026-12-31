@@ -241,7 +241,7 @@ export function createKbIndex(corpusDir) {
 /** 技能索引：直接扫盘（AboutSecurity 249 条 + 知识库分类），不依赖会话目录注入。 */
 export function createSkillIndex({ home, knowledgeDir, knowledgeEnabled = () => true, aboutSecurityEnabled = () => true } = {}) {
   const base = path.resolve(home || process.env.DSH_HOME?.trim() || path.join(os.homedir(), '.dsh'));
-  const aboutRoot = path.join(base, 'pojia-skills', 'aboutsecurity', 'skills');
+  const aboutRoot = path.join(base, 'fujiang-skills', 'aboutsecurity', 'skills');
   const fields = (file) => {
     try {
       const text = fs.readFileSync(file, 'utf8');

@@ -1,17 +1,17 @@
-# Runs without Pester and never invokes a real DSH installation.
+﻿# Runs without Pester and never invokes a real DSH installation.
 $ErrorActionPreference = 'Stop'
 $installer = Join-Path (Split-Path -Parent $PSScriptRoot) 'install.ps1'
 $tokens = $null
 $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($installer, [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
-foreach ($name in @('Get-HarnessProcesses', 'Resolve-DshCandidate', 'Get-HarnessInstallLocations', 'Find-DshExecutable')) {
+foreach ($name in @('Get-HarnessProcesses', 'Get-ElectronDshLaunchInfo', 'Get-DshBootstrapWrapperPath', 'Register-DshBootstrapWrapper', 'Initialize-DshBootstrapWrappers', 'Resolve-DshCandidate', 'Get-HarnessInstallLocations', 'Find-DshExecutable')) {
   $functionAst = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true)
   if (-not $functionAst) { throw "Missing function: $name" }
   . ([scriptblock]::Create($functionAst.Extent.Text))
 }
 $realLocations = ${function:Get-HarnessInstallLocations}
-$fixture = Join-Path ([IO.Path]::GetTempPath()) ('pojia-install-test-' + [guid]::NewGuid().ToString('N'))
+$fixture = Join-Path ([IO.Path]::GetTempPath()) ('fujiang-install-test-' + [guid]::NewGuid().ToString('N'))
 $oldDshHome = $env:DSH_HOME
 $oldPath = $env:PATH
 $testCount = 0
@@ -34,6 +34,24 @@ try {
   Assert-Equal (Find-DshExecutable -Command ('"' + $cli + '"')) $cli 'quoted literal CLI path'
   Assert-Equal (Find-DshExecutable -Command $installRoot) $cli 'explicit install directory'
   Assert-Equal (Find-DshExecutable -Command $appExe) $cli 'explicit Desktop executable'
+
+  # Electron desktop layout where resources\app is unpacked and the exe has a custom name.
+  $electronRoot = Join-Path $fixture 'DSH NEXT'
+  $electronBootstrapDir = Join-Path $electronRoot 'resources\app\lib'
+  [void][IO.Directory]::CreateDirectory($electronBootstrapDir)
+  $electronExe = Join-Path $electronRoot 'DSH NEXT.exe'
+  [IO.File]::WriteAllBytes($electronExe, [byte[]]@())
+  [IO.File]::WriteAllText((Join-Path $electronBootstrapDir 'desktop-cli.js'), '// fixture')
+  $electronWrapper = Resolve-DshCandidate -Path $electronRoot
+  Assert-Equal ($electronWrapper -like '*.cmd') $true 'unpacked Electron desktop folder yields generated wrapper'
+  Assert-Equal (Split-Path -Leaf $electronWrapper).StartsWith('dsh-') $true 'wrapper name is deterministic hash'
+  Assert-Equal (Resolve-DshCandidate -Path $electronExe) $electronWrapper 'explicit custom-named exe resolves same wrapper'
+  Assert-Equal (Test-Path -LiteralPath $electronWrapper) $false 'resolver does not write wrapper before install'
+  Initialize-DshBootstrapWrappers
+  $wrapperText = [IO.File]::ReadAllText($electronWrapper)
+  Assert-Equal (Test-Path -LiteralPath $electronWrapper) $true 'wrapper materialized only when installing'
+  Assert-Equal ($wrapperText.Contains('ELECTRON_RUN_AS_NODE=1')) $true 'wrapper enables Electron node mode'
+  Assert-Equal ($wrapperText.Contains((Join-Path $electronRoot 'resources\app\lib\desktop-cli.js'))) $true 'wrapper points at desktop-cli bootstrap'
 
   # Simulate an installation on a different drive without changing disk contents.
   $driveName = 'FJTest'
@@ -116,9 +134,10 @@ try {
   $env:PATH = $oldPath
   $resolvedFixture = [IO.Path]::GetFullPath($fixture)
   $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
-  if (-not $resolvedFixture.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($resolvedFixture) -notlike 'pojia-install-test-*') {
+  if (-not $resolvedFixture.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($resolvedFixture) -notlike 'fujiang-install-test-*') {
     throw 'Refusing to remove an unexpected fixture path.'
   }
+  if ($electronWrapper -and (Test-Path -LiteralPath $electronWrapper)) { Remove-Item -LiteralPath $electronWrapper -Force -ErrorAction SilentlyContinue }
   Remove-Item -LiteralPath $resolvedFixture -Recurse -Force -ErrorAction SilentlyContinue
 }
 

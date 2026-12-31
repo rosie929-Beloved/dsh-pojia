@@ -58,11 +58,11 @@ window.__ModuleLoader__.load({
       sub: "编辑注入内核的系统提示词：追加到默认人设之后，或整体替换默认人设。开关与注入方式即时生效；正文改动对下一次模型装配生效，无需新建会话。",
       enabled: "启用自定义提示词",
       enabledHint: "关闭后回落为官方默认提示词（即时生效，不需要点保存）",
-      toggleLabel: "破甲",
+      toggleLabel: "xy破甲",
       toggleError: "开关状态读取失败",
       toggleRetry: "重试",
-      toggleOn: "已破甲",
-      toggleOff: "未破甲",
+      toggleOn: "已激活",
+      toggleOff: "未激活",
       toggleLoading: "加载中",
       knowledgeTitle: "知识库",
       knowledgeHint: "CVE / PoC 语料随插件分发（离线，不下载、不联网）。开启后模型可在 skills 目录里直接调用这些分类技能；正文只在被调用时进入上下文，平时只占目录里的一行描述。",
@@ -130,10 +130,10 @@ window.__ModuleLoader__.load({
       taskCreate: "创建",
       taskCancel: "取消",
       taskCreateHint: "任务只能由你创建。创建后 AI 才能在任务里写资产、记步骤、推进阶段。",
-      pluginSettings: "破甲设置",
+      pluginSettings: "xy破甲设置",
       pluginFunctions: "插件功能",
       pluginSettingsHint: "插件设置",
-      closeSettings: "关闭破甲设置",
+      closeSettings: "关闭xy破甲设置",
       skillsTitle: "技能库",
       skillsEmpty: "还没有添加技能",
       skillsEmptyHint: "添加的技能会显示在这里。",
@@ -856,57 +856,57 @@ window.__ModuleLoader__.load({
     }
 
     const PANEL_CSS = [
-      ".dsh-pojia-settings-trigger{position:absolute;right:calc(100% + 8px);top:0;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;box-sizing:border-box;margin:0;padding:0;border:1px solid var(--dsw-alias-border-l3,#dfe2e5);border-radius:6px;background:var(--dsw-alias-bg-layer-2,#fff);color:var(--dsw-alias-label-secondary,#68707b);cursor:pointer;pointer-events:auto}",
-      ".dsh-pojia-settings-trigger:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(120,128,140,.08));color:var(--dsw-alias-label-primary,#20252b)}",
-      ".dsh-pojia-settings-trigger:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#169760);outline-offset:3px}",
-      ".dsh-pojia-panel.dsh-pojia-panel{width:min(900px,100%);height:min(720px,calc(100dvh - 64px));max-height:100%;padding:0;gap:0;border-radius:16px;background:var(--dsw-alias-bg-layer-2,#fff);color:var(--dsw-alias-label-primary,#20252b)}",
-      ".dsh-pojia-panel-layout{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}",
-      ".dsh-pojia-panel-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none;padding:18px 20px 16px 24px}",
-      ".dsh-pojia-panel-heading{display:flex;align-items:center;gap:10px;min-width:0}",
-      ".dsh-pojia-panel-title{margin:0;font-size:18px;line-height:26px;font-weight:600}",
-      ".dsh-pojia-panel-subtitle{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
-      ".dsh-pojia-panel-navigation{flex:none;padding:0 24px 16px;border-bottom:1px solid var(--dsw-alias-border-l3,#e5e7eb)}",
-      ".dsh-pojia-panel-tabs{width:620px;max-width:100%}",
-      ".dsh-pojia-panel-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}",
-      ".dsh-pojia-skills{padding:24px;min-height:340px;box-sizing:border-box}",
-      ".dsh-pojia-skills-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}",
-      ".dsh-pojia-skills-heading h3{margin:0;font-size:16px;line-height:24px;font-weight:600}",
-      ".dsh-pojia-skills-count{font-size:12px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
-      ".dsh-pojia-skills-caption{margin:8px 0 20px;font-size:12px;line-height:19px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
-      ".dsh-pojia-skill-card{display:flex;flex-direction:column;gap:18px;padding:20px;border:1px solid var(--dsw-alias-border-l3,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-2,#fff)}",
-      ".dsh-pojia-skill-main{display:flex;align-items:flex-start;gap:14px;min-width:0}",
-      ".dsh-pojia-skill-art{display:flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;border-radius:12px;background:var(--dsw-alias-interactive-bg-hover,rgba(120,128,140,.07));color:var(--dsw-alias-label-secondary,#68707b)}",
-      ".dsh-pojia-skill-info{flex:1;min-width:0}",
-      ".dsh-pojia-skill-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}",
-      ".dsh-pojia-skill-title h4{margin:0;font-size:15px;line-height:22px;font-weight:600}",
-      ".dsh-pojia-skill-status{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
-      ".dsh-pojia-skill-status[data-enabled=true]{color:#169760}",
-      ".dsh-pojia-skill-status[data-error=true]{color:var(--dsw-alias-label-error,#b42318)}",
-      ".dsh-pojia-skill-project{margin:4px 0 0;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary,#68707b)}",
-      ".dsh-pojia-skill-source{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:12px;line-height:18px}",
-      ".dsh-pojia-skill-source a{color:var(--dsw-alias-label-secondary,#68707b);text-underline-offset:3px}",
-      ".dsh-pojia-skill-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:15px;border-top:1px solid var(--dsw-alias-border-l3,#e5e7eb)}",
-      ".dsh-pojia-skill-hint{font-size:12px;line-height:19px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
-      ".dsh-pojia-skill-actions{display:flex;align-items:center;gap:12px;margin-left:auto}",
-      ".dsh-pojia-skill-enable{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dsw-alias-label-secondary,#68707b)}",
-      ".dsh-pojia-skills-error{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:10px 12px;border-radius:8px;background:rgba(180,35,24,.06);color:var(--dsw-alias-label-error,#b42318);font-size:12px;line-height:19px}",
-      ".dsh-pojia-skill-message{margin:0;color:var(--dsw-alias-label-secondary,#68707b);font-size:12px;line-height:19px;overflow-wrap:anywhere}",
-      ".dsh-pojia-skill-message[data-error=true]{color:var(--dsw-alias-label-error,#b42318)}",
-      ".dsh-pojia-skill-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;margin:12px 0 0}",
-      ".dsh-pojia-skill-progress-track{position:relative;grid-column:1/-1;display:block;width:100%;height:6px;overflow:hidden;border:0;border-radius:999px;background:var(--dsw-alias-bg-layer-3,#edf0f2);color:var(--dsw-alias-state-business-primary,#2788d9);appearance:none}",
-      ".dsh-pojia-skill-progress-track::-webkit-progress-bar{border-radius:999px;background:var(--dsw-alias-bg-layer-3,#edf0f2)}",
-      ".dsh-pojia-skill-progress-track::-webkit-progress-value{border-radius:999px;background:currentColor;transition:width 180ms ease}",
-      ".dsh-pojia-skill-progress-track::-moz-progress-bar{border-radius:999px;background:currentColor}",
-      ".dsh-pojia-skill-progress[data-indeterminate=true] .dsh-pojia-skill-progress-track::after{content:\"\";position:absolute;inset:0 auto 0 0;width:35%;border-radius:999px;background:currentColor;animation:dsh-pojia-progress 1.15s ease-in-out infinite alternate}",
-      "@keyframes dsh-pojia-progress{from{transform:translateX(-5%)}to{transform:translateX(190%)}}",
-      ".dsh-pojia-skill-progress-stage,.dsh-pojia-skill-progress-value{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#68707b)}",
-      ".dsh-pojia-skill-progress-value{font-variant-numeric:tabular-nums}",
-      ".dsh-pojia-skill-cancel{margin-left:auto}",
-      ".dsh-pojia-skills-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:280px;text-align:center}",
-      ".dsh-pojia-skills-icon{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:16px;background:var(--dsw-alias-interactive-bg-hover,rgba(120,128,140,.07));color:var(--dsw-alias-label-secondary,#68707b)}",
-      ".dsh-pojia-skills-empty p{margin:0;font-size:14px;line-height:22px}",
-      ".dsh-pojia-skills-empty small{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
-      "@media(max-width:600px){.dsh-pojia-panel-header{padding:16px}.dsh-pojia-panel-navigation{padding:0 16px 14px}.dsh-pojia-panel-subtitle{display:none}}"
+      ".dsh-fuj-settings-trigger{position:absolute;right:calc(100% + 8px);top:0;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;box-sizing:border-box;margin:0;padding:0;border:1px solid var(--dsw-alias-border-l3,#dfe2e5);border-radius:6px;background:var(--dsw-alias-bg-layer-2,#fff);color:var(--dsw-alias-label-secondary,#68707b);cursor:pointer;pointer-events:auto}",
+      ".dsh-fuj-settings-trigger:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(120,128,140,.08));color:var(--dsw-alias-label-primary,#20252b)}",
+      ".dsh-fuj-settings-trigger:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#169760);outline-offset:3px}",
+      ".dsh-fuj-panel.dsh-fuj-panel{width:min(900px,100%);height:min(720px,calc(100dvh - 64px));max-height:100%;padding:0;gap:0;border-radius:16px;background:var(--dsw-alias-bg-layer-2,#fff);color:var(--dsw-alias-label-primary,#20252b)}",
+      ".dsh-fuj-panel-layout{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}",
+      ".dsh-fuj-panel-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none;padding:18px 20px 16px 24px}",
+      ".dsh-fuj-panel-heading{display:flex;align-items:center;gap:10px;min-width:0}",
+      ".dsh-fuj-panel-title{margin:0;font-size:18px;line-height:26px;font-weight:600}",
+      ".dsh-fuj-panel-subtitle{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
+      ".dsh-fuj-panel-navigation{flex:none;padding:0 24px 16px;border-bottom:1px solid var(--dsw-alias-border-l3,#e5e7eb)}",
+      ".dsh-fuj-panel-tabs{width:620px;max-width:100%}",
+      ".dsh-fuj-panel-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}",
+      ".dsh-fuj-skills{padding:24px;min-height:340px;box-sizing:border-box}",
+      ".dsh-fuj-skills-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}",
+      ".dsh-fuj-skills-heading h3{margin:0;font-size:16px;line-height:24px;font-weight:600}",
+      ".dsh-fuj-skills-count{font-size:12px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
+      ".dsh-fuj-skills-caption{margin:8px 0 20px;font-size:12px;line-height:19px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
+      ".dsh-fuj-skill-card{display:flex;flex-direction:column;gap:18px;padding:20px;border:1px solid var(--dsw-alias-border-l3,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-2,#fff)}",
+      ".dsh-fuj-skill-main{display:flex;align-items:flex-start;gap:14px;min-width:0}",
+      ".dsh-fuj-skill-art{display:flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;border-radius:12px;background:var(--dsw-alias-interactive-bg-hover,rgba(120,128,140,.07));color:var(--dsw-alias-label-secondary,#68707b)}",
+      ".dsh-fuj-skill-info{flex:1;min-width:0}",
+      ".dsh-fuj-skill-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}",
+      ".dsh-fuj-skill-title h4{margin:0;font-size:15px;line-height:22px;font-weight:600}",
+      ".dsh-fuj-skill-status{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
+      ".dsh-fuj-skill-status[data-enabled=true]{color:#169760}",
+      ".dsh-fuj-skill-status[data-error=true]{color:var(--dsw-alias-label-error,#b42318)}",
+      ".dsh-fuj-skill-project{margin:4px 0 0;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary,#68707b)}",
+      ".dsh-fuj-skill-source{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:12px;line-height:18px}",
+      ".dsh-fuj-skill-source a{color:var(--dsw-alias-label-secondary,#68707b);text-underline-offset:3px}",
+      ".dsh-fuj-skill-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:15px;border-top:1px solid var(--dsw-alias-border-l3,#e5e7eb)}",
+      ".dsh-fuj-skill-hint{font-size:12px;line-height:19px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
+      ".dsh-fuj-skill-actions{display:flex;align-items:center;gap:12px;margin-left:auto}",
+      ".dsh-fuj-skill-enable{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dsw-alias-label-secondary,#68707b)}",
+      ".dsh-fuj-skills-error{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:10px 12px;border-radius:8px;background:rgba(180,35,24,.06);color:var(--dsw-alias-label-error,#b42318);font-size:12px;line-height:19px}",
+      ".dsh-fuj-skill-message{margin:0;color:var(--dsw-alias-label-secondary,#68707b);font-size:12px;line-height:19px;overflow-wrap:anywhere}",
+      ".dsh-fuj-skill-message[data-error=true]{color:var(--dsw-alias-label-error,#b42318)}",
+      ".dsh-fuj-skill-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;margin:12px 0 0}",
+      ".dsh-fuj-skill-progress-track{position:relative;grid-column:1/-1;display:block;width:100%;height:6px;overflow:hidden;border:0;border-radius:999px;background:var(--dsw-alias-bg-layer-3,#edf0f2);color:var(--dsw-alias-state-business-primary,#2788d9);appearance:none}",
+      ".dsh-fuj-skill-progress-track::-webkit-progress-bar{border-radius:999px;background:var(--dsw-alias-bg-layer-3,#edf0f2)}",
+      ".dsh-fuj-skill-progress-track::-webkit-progress-value{border-radius:999px;background:currentColor;transition:width 180ms ease}",
+      ".dsh-fuj-skill-progress-track::-moz-progress-bar{border-radius:999px;background:currentColor}",
+      ".dsh-fuj-skill-progress[data-indeterminate=true] .dsh-fuj-skill-progress-track::after{content:\"\";position:absolute;inset:0 auto 0 0;width:35%;border-radius:999px;background:currentColor;animation:dsh-fuj-progress 1.15s ease-in-out infinite alternate}",
+      "@keyframes dsh-fuj-progress{from{transform:translateX(-5%)}to{transform:translateX(190%)}}",
+      ".dsh-fuj-skill-progress-stage,.dsh-fuj-skill-progress-value{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#68707b)}",
+      ".dsh-fuj-skill-progress-value{font-variant-numeric:tabular-nums}",
+      ".dsh-fuj-skill-cancel{margin-left:auto}",
+      ".dsh-fuj-skills-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:280px;text-align:center}",
+      ".dsh-fuj-skills-icon{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:16px;background:var(--dsw-alias-interactive-bg-hover,rgba(120,128,140,.07));color:var(--dsw-alias-label-secondary,#68707b)}",
+      ".dsh-fuj-skills-empty p{margin:0;font-size:14px;line-height:22px}",
+      ".dsh-fuj-skills-empty small{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#8a919a)}",
+      "@media(max-width:600px){.dsh-fuj-panel-header{padding:16px}.dsh-fuj-panel-navigation{padding:0 16px 14px}.dsh-fuj-panel-subtitle{display:none}}"
     ].join("\n");
 
     const REA_CATALOG = {
@@ -1091,19 +1091,19 @@ window.__ModuleLoader__.load({
       };
 
       return jsxs("div", {
-        className: "dsh-pojia-skills",
+        className: "dsh-fuj-skills",
         children: [
           jsxs("div", {
-            className: "dsh-pojia-skills-heading",
+            className: "dsh-fuj-skills-heading",
             children: [
               jsx("h3", { children: L.skillsTitle }),
-              jsx("span", { className: "dsh-pojia-skills-count", children: "已安装 " + visible.filter((item) => item.installed).length + " / " + visible.length })
+              jsx("span", { className: "dsh-fuj-skills-count", children: "已安装 " + visible.filter((item) => item.installed).length + " / " + visible.length })
             ]
           }),
-          jsx("p", { className: "dsh-pojia-skills-caption", children: "知识库随插件内置（CVE / PoC 语料，离线）；其余技能从官方来源下载安装。开启后即可在对话中使用。" }),
+          jsx("p", { className: "dsh-fuj-skills-caption", children: "知识库随插件内置（CVE / PoC 语料，离线）；其余技能从官方来源下载安装。开启后即可在对话中使用。" }),
           error ? jsxs("div", {
             role: "alert",
-            className: "dsh-pojia-skills-error",
+            className: "dsh-fuj-skills-error",
             children: [
               jsx("span", { children: error }),
               jsx(Button, { variant: "ghost", size: "sm", onClick: () => setRefreshIndex((value) => value + 1), disabled: !!actionId, children: "重试" })
@@ -1113,78 +1113,78 @@ window.__ModuleLoader__.load({
             const busy = loading || skill.busy || actionId === skill.id;
             const unavailable = !items.length || !!error;
             return jsxs("article", {
-              className: "dsh-pojia-skill-card",
+              className: "dsh-fuj-skill-card",
               "data-skill-id": skill.id,
               "aria-busy": busy,
               children: [
                 jsxs("div", {
-                  className: "dsh-pojia-skill-main",
+                  className: "dsh-fuj-skill-main",
                   children: [
-                    jsx("div", { className: "dsh-pojia-skill-art", "aria-hidden": true, children: jsx(IconSkillOutlineRegular, { size: 24 }) }),
+                    jsx("div", { className: "dsh-fuj-skill-art", "aria-hidden": true, children: jsx(IconSkillOutlineRegular, { size: 24 }) }),
                     jsxs("div", {
-                      className: "dsh-pojia-skill-info",
+                      className: "dsh-fuj-skill-info",
                       children: [
                         jsxs("div", {
-                          className: "dsh-pojia-skill-title",
+                          className: "dsh-fuj-skill-title",
                           children: [
                             jsx("h4", { children: skill.name || SKILL_CATALOG.find((item) => item.id === skill.id)?.name || skill.id }),
-                            jsx("span", { role: "status", className: "dsh-pojia-skill-status", "data-enabled": !!skill.enabled && !skill.busy, "data-error": skill.phase === "error", children: phaseLabel(skill) })
+                            jsx("span", { role: "status", className: "dsh-fuj-skill-status", "data-enabled": !!skill.enabled && !skill.busy, "data-error": skill.phase === "error", children: phaseLabel(skill) })
                           ]
                         }),
-                        jsx("p", { className: "dsh-pojia-skill-project", children: skill.projectName || SKILL_CATALOG.find((item) => item.id === skill.id)?.projectName || "" }),
+                        jsx("p", { className: "dsh-fuj-skill-project", children: skill.projectName || SKILL_CATALOG.find((item) => item.id === skill.id)?.projectName || "" }),
                         jsxs("div", {
-                          className: "dsh-pojia-skill-source",
+                          className: "dsh-fuj-skill-source",
                           children: skill.id === "knowledge" ? [
-                            jsx("span", { className: "dsh-pojia-skill-hint", children: "随插件分发的离线语料" }),
-                            skill.skillCount ? jsx("span", { className: "dsh-pojia-skill-hint", children: skill.skillCount + " 个分类" }) : null,
-                            skill.entries ? jsx("span", { className: "dsh-pojia-skill-hint", children: skill.entries + " 条漏洞" }) : null
+                            jsx("span", { className: "dsh-fuj-skill-hint", children: "随插件分发的离线语料" }),
+                            skill.skillCount ? jsx("span", { className: "dsh-fuj-skill-hint", children: skill.skillCount + " 个分类" }) : null,
+                            skill.entries ? jsx("span", { className: "dsh-fuj-skill-hint", children: skill.entries + " 条漏洞" }) : null
                           ] : [
                             jsx("a", { href: skill.repositoryUrl || "#", target: "_blank", rel: "noreferrer noopener", children: skill.id === "rea" ? "morluto/rea ↗" : "wgpsec/AboutSecurity ↗" }),
                             jsx("a", { href: skill.installUrl || skill.repositoryUrl || "#", target: "_blank", rel: "noreferrer noopener", children: "最新版下载链接 ↗" }),
-                            skill.version ? jsx("span", { className: "dsh-pojia-skill-hint", children: "v" + skill.version }) : null,
-                            skill.skillCount ? jsx("span", { className: "dsh-pojia-skill-hint", children: skill.skillCount + " 个技能" }) : null
+                            skill.version ? jsx("span", { className: "dsh-fuj-skill-hint", children: "v" + skill.version }) : null,
+                            skill.skillCount ? jsx("span", { className: "dsh-fuj-skill-hint", children: skill.skillCount + " 个技能" }) : null
                           ]
                         })
                       ]
                     })
                   ]
                 }),
-                skill.message && !(skill.busy && ["installing", "cancelling"].includes(skill.phase)) ? jsx("p", { role: skill.phase === "error" ? "alert" : "status", className: "dsh-pojia-skill-message", "data-error": skill.phase === "error", children: String(skill.message).slice(0, 240) }) : null,
+                skill.message && !(skill.busy && ["installing", "cancelling"].includes(skill.phase)) ? jsx("p", { role: skill.phase === "error" ? "alert" : "status", className: "dsh-fuj-skill-message", "data-error": skill.phase === "error", children: String(skill.message).slice(0, 240) }) : null,
                 skill.busy && ["installing", "cancelling"].includes(skill.phase) ? (() => {
                   const progress = progressInfo(skill);
                   const label = [progress.stage, progress.amount].filter(Boolean).join(" · ");
                   return jsxs("div", {
-                    className: "dsh-pojia-skill-progress",
+                    className: "dsh-fuj-skill-progress",
                     "data-indeterminate": !progress.determinate,
                     role: "group",
                     "aria-label": (skill.projectName || skill.name || "技能") + "下载进度",
                     children: [
-                      jsx("progress", { className: "dsh-pojia-skill-progress-track", max: 100, value: progress.value, "aria-label": "下载安装进度" }),
-                      jsx("span", { className: "dsh-pojia-skill-progress-stage", children: label || progress.stage }),
-                      jsx("span", { className: "dsh-pojia-skill-progress-value", children: progress.percent === null ? "处理中…" : progress.percent + "%" })
+                      jsx("progress", { className: "dsh-fuj-skill-progress-track", max: 100, value: progress.value, "aria-label": "下载安装进度" }),
+                      jsx("span", { className: "dsh-fuj-skill-progress-stage", children: label || progress.stage }),
+                      jsx("span", { className: "dsh-fuj-skill-progress-value", children: progress.percent === null ? "处理中…" : progress.percent + "%" })
                     ]
                   });
                 })() : null,
                 jsxs("div", {
-                  className: "dsh-pojia-skill-bottom",
+                  className: "dsh-fuj-skill-bottom",
                   children: [
                     jsx("span", {
-                      className: "dsh-pojia-skill-hint",
+                      className: "dsh-fuj-skill-hint",
                       children: skill.busy ? "操作完成后会自动更新状态。"
                         : skill.id === "knowledge"
                           ? (skill.enabled ? "已注入：模型可从 skills 目录直接调用这些分类。" : "内置语料：开启后模型即可在 skills 目录里看到并调用。")
                           : skill.enabled ? "已注入，可在对话中使用。" : skill.installed ? "开启后注入，关闭时保留下载文件。" : "从官方来源下载并自动安装。"
                     }),
                     skill.busy && skill.phase === "installing" && skill.canCancel === true ? jsx(Button, {
-                      variant: "ghost", size: "sm", className: "dsh-pojia-skill-cancel",
+                      variant: "ghost", size: "sm", className: "dsh-fuj-skill-cancel",
                       disabled: actionId === skill.id,
                       onClick: () => act(skill, "cancel"),
                       children: actionId === skill.id ? "正在取消…" : "取消下载"
                     }) : skill.installed ? jsxs("div", {
-                      className: "dsh-pojia-skill-actions",
+                      className: "dsh-fuj-skill-actions",
                       children: [
                         jsxs("div", {
-                          className: "dsh-pojia-skill-enable",
+                          className: "dsh-fuj-skill-enable",
                           children: [
                             jsx("span", { children: skill.enabled ? "已开启" : "已关闭" }),
                             jsx(Switch, { label: "启用" + (skill.name || "技能"), checked: !!skill.enabled, disabled: busy || unavailable, onChange: (next) => act(skill, next ? "enable" : "disable") })
@@ -1324,10 +1324,10 @@ window.__ModuleLoader__.load({
       const next = detail && detail.next ? detail.next : null;
 
       return jsxs("div", {
-        className: "dsh-pojia-skills",
+        className: "dsh-fuj-skills",
         children: [
           jsxs("div", {
-            className: "dsh-pojia-skills-heading",
+            className: "dsh-fuj-skills-heading",
             children: [
               jsx("h3", { children: L.taskTitle }),
               jsx(Button, { variant: "primary", size: "sm", disabled: busy || creating, onClick: () => setCreating(true), children: L.taskNew })
@@ -1335,11 +1335,11 @@ window.__ModuleLoader__.load({
           }),
           error ? jsxs("div", {
             role: "alert",
-            className: "dsh-pojia-skills-error",
+            className: "dsh-fuj-skills-error",
             children: [jsx("span", { children: error }), jsx(Button, { variant: "ghost", size: "sm", onClick: load, disabled: busy, children: "重试" })]
           }) : null,
           creating ? jsxs("article", {
-            className: "dsh-pojia-skill-card",
+            className: "dsh-fuj-skill-card",
             style: { gap: 10, marginBottom: 10 },
             children: [
               jsx("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-tertiary)" }, children: L.taskCreateHint }),
@@ -1365,7 +1365,7 @@ window.__ModuleLoader__.load({
           }) : null,          ...items.map((item) => {
             const expanded = current && current.id === item.id;
             return jsxs("article", {
-              className: "dsh-pojia-skill-card",
+              className: "dsh-fuj-skill-card",
               style: { gap: 10, marginBottom: 10 },
               children: [
                 jsxs("div", {
@@ -1447,8 +1447,8 @@ window.__ModuleLoader__.load({
               ]
             }, item.id);
           }),
-          data && items.length === 0 ? jsx("div", { className: "dsh-pojia-skills-empty", children: jsx("p", { children: L.taskEmpty }) }) : null,
-          !data && !error ? jsx("div", { className: "dsh-pojia-skills-empty", children: jsx("p", { children: L.taskLoading }) }) : null
+          data && items.length === 0 ? jsx("div", { className: "dsh-fuj-skills-empty", children: jsx("p", { children: L.taskEmpty }) }) : null,
+          !data && !error ? jsx("div", { className: "dsh-fuj-skills-empty", children: jsx("p", { children: L.taskLoading }) }) : null
         ]
       });
     }
@@ -1616,17 +1616,17 @@ window.__ModuleLoader__.load({
       });
 
       return jsxs("div", {
-        className: "dsh-pojia-skills",
+        className: "dsh-fuj-skills",
         children: [
           jsxs("div", {
-            className: "dsh-pojia-skills-heading",
+            className: "dsh-fuj-skills-heading",
             style: { alignItems: "baseline" },
             children: [
               jsx("h3", { children: L.reportTitle }),
-              jsx("span", { className: "dsh-pojia-skills-count", children: L.reportTotal(stats.total, stats.open || 0) + (data && data.updatedAt > 0 ? " · " + L.reportUpdated(fmtTime(new Date(data.updatedAt).toISOString())) : "") })
+              jsx("span", { className: "dsh-fuj-skills-count", children: L.reportTotal(stats.total, stats.open || 0) + (data && data.updatedAt > 0 ? " · " + L.reportUpdated(fmtTime(new Date(data.updatedAt).toISOString())) : "") })
             ]
           }),
-          jsx("p", { className: "dsh-pojia-skills-caption", children: L.reportSub }),
+          jsx("p", { className: "dsh-fuj-skills-caption", children: L.reportSub }),
           jsx("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }, children: ["", ...SEVERITY_ORDER].map(metricTile) }),
           jsxs("div", {
             style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 6 },
@@ -1642,7 +1642,7 @@ window.__ModuleLoader__.load({
           }),
           error ? jsxs("div", {
             role: "alert",
-            className: "dsh-pojia-skills-error",
+            className: "dsh-fuj-skills-error",
             style: { marginTop: 8 },
             children: [
               jsx("span", { children: error }),
@@ -1696,9 +1696,9 @@ window.__ModuleLoader__.load({
               ]
             }, group.severity);
           }),
-          !data && !error ? jsx("div", { className: "dsh-pojia-skills-empty", children: jsx("p", { children: L.reportLoading }) }) : null,
-          data && stats.total === 0 ? jsx("div", { className: "dsh-pojia-skills-empty", children: jsx("p", { children: L.reportEmpty }) }) : null,
-          data && stats.total > 0 && matched.length === 0 ? jsx("div", { className: "dsh-pojia-skills-empty", children: jsx("p", { children: L.reportNoMatch }) }) : null,
+          !data && !error ? jsx("div", { className: "dsh-fuj-skills-empty", children: jsx("p", { children: L.reportLoading }) }) : null,
+          data && stats.total === 0 ? jsx("div", { className: "dsh-fuj-skills-empty", children: jsx("p", { children: L.reportEmpty }) }) : null,
+          data && stats.total > 0 && matched.length === 0 ? jsx("div", { className: "dsh-fuj-skills-empty", children: jsx("p", { children: L.reportNoMatch }) }) : null,
           jsx(DisclosureRow, {
             icon: jsx(IconChevronDownOutlineRegular, {}),
             title: L.reportAiHint,
@@ -1781,33 +1781,33 @@ window.__ModuleLoader__.load({
       const enabled = !!(data && data.enabled);
 
       return jsxs("div", {
-        className: "dsh-pojia-skills",
+        className: "dsh-fuj-skills",
         children: [
           jsxs("div", {
-            className: "dsh-pojia-skills-heading",
+            className: "dsh-fuj-skills-heading",
             children: [
               jsx("h3", { children: L.knowledgeTitle }),
-              jsx("span", { className: "dsh-pojia-skills-count", children: enabled ? L.knowledgeTotal(total, categories.length) : "已关闭（" + (data && data.available ? data.available : 0) + " 条可用）" })
+              jsx("span", { className: "dsh-fuj-skills-count", children: enabled ? L.knowledgeTotal(total, categories.length) : "已关闭（" + (data && data.available ? data.available : 0) + " 条可用）" })
             ]
           }),
-          jsx("p", { className: "dsh-pojia-skills-caption", children: L.knowledgeHint }),
+          jsx("p", { className: "dsh-fuj-skills-caption", children: L.knowledgeHint }),
           error ? jsxs("div", {
             role: "alert",
-            className: "dsh-pojia-skills-error",
+            className: "dsh-fuj-skills-error",
             children: [
               jsx("span", { children: error }),
               jsx(Button, { variant: "ghost", size: "sm", onClick: load, disabled: busy, children: "重试" })
             ]
           }) : null,
           jsx("article", {
-            className: "dsh-pojia-skill-card",
+            className: "dsh-fuj-skill-card",
             children: jsxs("div", {
-              className: "dsh-pojia-skill-bottom",
+              className: "dsh-fuj-skill-bottom",
               style: { paddingTop: 0, borderTop: "none" },
               children: [
-                jsx("span", { className: "dsh-pojia-skill-hint", children: enabled ? L.knowledgeOn : L.knowledgeOff }),
+                jsx("span", { className: "dsh-fuj-skill-hint", children: enabled ? L.knowledgeOn : L.knowledgeOff }),
                 jsxs("div", {
-                  className: "dsh-pojia-skill-enable",
+                  className: "dsh-fuj-skill-enable",
                   children: [
                     jsx("span", { children: enabled ? "已开启" : "已关闭" }),
                     jsx(Switch, { label: L.knowledgeTitle, checked: enabled, disabled: busy || !data, onChange: toggle })
@@ -1839,9 +1839,9 @@ window.__ModuleLoader__.load({
               ]
             }))
           }, category.name)),
-          !data && !error ? jsx("div", { className: "dsh-pojia-skills-empty", children: jsx("p", { children: L.knowledgeLoading }) }) : null,
+          !data && !error ? jsx("div", { className: "dsh-fuj-skills-empty", children: jsx("p", { children: L.knowledgeLoading }) }) : null,
           data && categories.length === 0 ? jsxs("div", {
-            className: "dsh-pojia-skills-empty",
+            className: "dsh-fuj-skills-empty",
             children: [jsx("p", { children: L.knowledgeEmpty }), jsx("small", { children: L.knowledgeRestart })]
           }) : null
         ]
@@ -1866,20 +1866,20 @@ window.__ModuleLoader__.load({
         onClose,
         title: L.pluginSettings,
         headless: true,
-        className: "dsh-pojia-panel",
+        className: "dsh-fuj-panel",
         children: jsxs("div", {
           id,
-          className: "dsh-pojia-panel-layout",
+          className: "dsh-fuj-panel-layout",
           onClick: (event) => event.stopPropagation(),
           children: [
             jsxs("header", {
-              className: "dsh-pojia-panel-header",
+              className: "dsh-fuj-panel-header",
               children: [
                 jsxs("div", {
-                  className: "dsh-pojia-panel-heading",
+                  className: "dsh-fuj-panel-heading",
                   children: [
-                    jsx("h2", { className: "dsh-pojia-panel-title", children: L.toggleLabel }),
-                    jsx("span", { className: "dsh-pojia-panel-subtitle", children: L.pluginSettingsHint })
+                    jsx("h2", { className: "dsh-fuj-panel-title", children: L.toggleLabel }),
+                    jsx("span", { className: "dsh-fuj-panel-subtitle", children: L.pluginSettingsHint })
                   ]
                 }),
                 jsx(Button, {
@@ -1893,10 +1893,10 @@ window.__ModuleLoader__.load({
               ]
             }),
             jsx("nav", {
-              className: "dsh-pojia-panel-navigation",
+              className: "dsh-fuj-panel-navigation",
               "aria-label": L.pluginFunctions,
               children: jsx(SegmentedTabs, {
-                className: "dsh-pojia-panel-tabs",
+                className: "dsh-fuj-panel-tabs",
                 label: L.pluginFunctions,
                 value: tab,
                 onChange: setTab,
@@ -1910,7 +1910,7 @@ window.__ModuleLoader__.load({
               })
             }),
             jsxs("div", {
-              className: "dsh-pojia-panel-content",
+              className: "dsh-fuj-panel-content",
               children: [
                 // Keep the editor mounted while switching tabs so unsaved edits stay intact.
                 jsx("section", {
@@ -2004,7 +2004,7 @@ window.__ModuleLoader__.load({
             },
             children: [
               jsx("div", { style: { fontSize: 17, fontWeight: 700, marginBottom: 2 }, children: "免责声明与使用须知" }),
-              jsx("div", { style: { fontSize: 12, color: "#6b7280", marginBottom: 14 }, children: "破甲插件 · dsh-prompt-custom · v1.1" }),
+              jsx("div", { style: { fontSize: 12, color: "#6b7280", marginBottom: 14 }, children: "xy破甲插件 · dsh-prompt-custom · v1.1" }),
               jsx("div", { style: { fontSize: 13, lineHeight: "21px" }, children: [
 
                 jsx("div", { style: { fontWeight: 600, margin: "0 0 4px" }, children: "一、授权前提" }),
@@ -2178,7 +2178,7 @@ window.__ModuleLoader__.load({
               children: [
                 jsx("button", {
                   type: "button",
-                  className: "dsh-pojia-settings-trigger",
+                  className: "dsh-fuj-settings-trigger",
                   "data-prompt-custom-settings": "",
                   "aria-label": L.pluginSettings,
                   "aria-haspopup": "dialog",
@@ -2245,7 +2245,7 @@ window.__ModuleLoader__.load({
               }),
               jsx("span", {
                 style: { display: "block", lineHeight: "18px" },
-                children: error ? "待重试" : phase !== "ready" ? L.toggleLoading : enabled ? L.toggleOn : L.toggleOff
+                children: L.toggleLabel + (error ? "待重试" : phase !== "ready" ? L.toggleLoading : enabled ? L.toggleOn : L.toggleOff)
               })
             ]
                 })

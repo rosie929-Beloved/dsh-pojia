@@ -8,11 +8,11 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 const OWNER = 'dsh-prompt-custom:skill-library:v1';
-const MARKER = '.pojia-owner.json';
+const MARKER = '.fujiang-owner.json';
 const MCP_VERSION = '0.2.1-rc.5';
 const MAX_REA_TARBALL_BYTES = 128 * 1024 * 1024;
-const SKILL_NAME = 'pojia-rea-reverse-engineer-anything';
-const SERVER_NAME = 'pojia_rea';
+const SKILL_NAME = 'fujiang-rea-reverse-engineer-anything';
+const SERVER_NAME = 'fujiang_rea';
 const CATALOG = Object.freeze({
   id: 'rea', name: '逆向破解', projectName: 'Reverse Engineer Anything (REA)',
   repositoryUrl: 'https://github.com/morluto/rea',
@@ -84,7 +84,7 @@ function writeJson(file, value) {
 
 export function createSkillLibrary(ctx, options = {}) {
   const home = path.resolve(options.home || process.env.DSH_HOME?.trim() || path.join(os.homedir(), '.dsh'));
-  const root = path.join(home, 'pojia-skills');
+  const root = path.join(home, 'fujiang-skills');
   const installDir = path.join(root, 'rea');
   const stateFile = path.join(root, 'state.json');
   const controller = new AbortController();
@@ -239,7 +239,7 @@ export function createSkillLibrary(ctx, options = {}) {
       if (toolCount() === 0) throw new Error('REA 未注册任何工具，请重试或重新下载安装。');
       skillDispose = runtimeCtx.skills.register({
         name: SKILL_NAME, description: '使用 REA 逆向分析原生程序、Electron/JavaScript、软件包、固件和浏览器目标。',
-        source: 'runtime', provider: 'pojia-skill-library', path: skillPath, content,
+        source: 'runtime', provider: 'fujiang-skill-library', path: skillPath, content,
         resourceBase: { kind: 'directory', path: skillDir },
         invocation: { modelInvocable: true, userInvocable: true },
         metadata: { project: 'morluto/rea', version },
@@ -266,7 +266,7 @@ export function createSkillLibrary(ctx, options = {}) {
     const stage = path.join(root, '.staging-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8));
     fs.mkdirSync(stage);
     writeJson(path.join(stage, MARKER), { owner: OWNER });
-    writeJson(path.join(stage, 'package.json'), { name: 'pojia-managed-rea', private: true, version: '1.0.0' });
+    writeJson(path.join(stage, 'package.json'), { name: 'fujiang-managed-rea', private: true, version: '1.0.0' });
     try {
       const tarballPath = path.join(stage, 'rea-agents.tgz');
       await downloadTarball(metadata, tarballPath, fetcher, signal);
@@ -350,7 +350,7 @@ export function createSkillLibrary(ctx, options = {}) {
   // Services are optional for the prompt feature. Their absence is reported by the skill card.
   ctx.inject(['skills', 'tools'], scope => {
     runtimeCtx = scope;
-    scope.effect(() => async () => { runtimeCtx = null; await deactivate(); }, 'pojia-skills: runtime cleanup');
+    scope.effect(() => async () => { runtimeCtx = null; await deactivate(); }, 'fujiang-skills: runtime cleanup');
     if (restored && installed && state.enabled && !active && !busy && !closed) start('enable', activate);
   });
   const restore = async () => {
@@ -375,7 +375,7 @@ export function createSkillLibrary(ctx, options = {}) {
     closed = true; controller.abort();
     if (operation) await operation;
     await deactivate();
-  }, 'pojia-skills: manager cleanup');
+  }, 'fujiang-skills: manager cleanup');
   return { snapshot, action, ready, settled: async () => { await ready; if (operation) await operation; },
     // No prompt file access is performed anywhere in this module.
   };
