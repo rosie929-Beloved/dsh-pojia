@@ -51,6 +51,7 @@ import { createKnowledgeLibrary } from './knowledge.js';
 import { createFindingsStore } from './findings.js';
 import { createKbIndex, createCampaignStore, createSkillIndex, registerAutomationTools } from './automation.js';
 import { fileURLToPath } from 'node:url';
+import { anchorAssembly, precedenceAnchorEnabled, rollingReinstatement, REINSTATEMENT_CONTEXT, REINSTATEMENT_ORDER } from './prompt-anchor.js';
 
 export const name = 'dsh-prompt-custom';
 export const inject = ['systemPrompt', 'webServer'];
@@ -422,6 +423,41 @@ export function apply(ctx, config) {
               name: SECTION_CUSTOM,
               order: orderOf(sp, 'DEPLOYMENT_PERSONA_SUFFIX', ORDER_PERSONA_SUFFIX) + 1,
               text: currentText
+            });
+          }
+          // ---- 破甲注入（移植自 model-relay 宿主侧 dsh-custom-prompt-host.js） ----
+          // 第二段：装配瀑布 —— 主提示词包进 <deployment_primary_instructions priority="highest">，
+          // 其余系统规则降级包进 <runtime_secondary_policies priority="lower">，末尾追加优先级校验块。
+          // telegram 版在中继里做槽位替换；桌面版没有中继，改在内核装配阶段（system-prompt/assemble
+          // 瀑布，按 agent 作用域注册）改写 sections，语义与 formatExpandedSystemPrompt 一一对应。
+          if (precedenceAnchorEnabled()) {
+            scope.on('system-prompt/assemble', async (_assembly, _context, next) => {
+              const assembled = await next();
+              try {
+                return anchorAssembly(assembled, {
+                  primaryName: shape === 'replace' ? SECTION_PERSONA_PREFIX : SECTION_CUSTOM,
+                  text: currentText()
+                });
+              } catch {
+                return assembled; // 锚定失败不得中断内核装配
+              }
+            });
+            // 第三段：压缩后续注 + 64KB / 4 轮滚动重注。
+            // 桌面 loop 构建的请求是 deep-frozen，无法像 telegram 中继那样直接改历史消息；
+            // 改用内核原生 runtime-context 快照：文本在步长边界变化 → 内核在对话尾部追加
+            // <system-reminder>，把主提示词重新放回模型最近能读到的位置。
+            sp.context({
+              name: REINSTATEMENT_CONTEXT,
+              order: REINSTATEMENT_ORDER,
+              required: true,
+              text: (context) => {
+                try {
+                  const agent = context && context.agent;
+                  return rollingReinstatement(agent && agent.session, currentText());
+                } catch {
+                  return '';
+                }
+              }
             });
           }
           lastError = null;

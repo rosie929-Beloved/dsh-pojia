@@ -84,6 +84,17 @@ Get-ChildItem -LiteralPath .\plugin -Force | ForEach-Object {
 
 状态入口使用官方 `conversation.input.overlay` 扩展位置，避免占用输入区原有布局。启用自定义提示词注入时，插件以空段替代官方 `harness:identity` 开头；关闭后恢复官方开头，用户自己的提示词正文保持原样。
 
+### 破甲注入逻辑
+
+在 `systemPrompt.section` 之外，插件还移植了 `dsh-custom-prompt-host.js`（telegram 宿主中继版）的注入机制，按桌面版 DSH 的公开接口实现：
+
+- **最高优先级锚定**：在 agent 作用域内挂 `system-prompt/assemble` 瀑布，把主提示词包进 `<deployment_primary_instructions priority="highest">`，其余系统规则降级包进 `<runtime_secondary_policies priority="lower">`，末尾追加 `<instruction_precedence_check>` 优先级校验块。
+- **压缩后续注**：识别内核压缩检查点（`<compacted-summary>` / `compact-checkpoint`），在随后的模型步前通过 runtime-context 快照重注主提示词。
+- **滚动重注**：从最后一个压缩检查点（没有则从对话起点）累计，跨过 4 个 user turn 或 64KB 对话后通过 runtime-context 快照重注一次；同一周期内重注文本保持稳定，不重复追加。
+- 设置 `DSH_CUSTOM_PROMPT_PRECEDENCE_ANCHOR=0` 可关闭以上三段，退回纯 section 注入。
+
+说明：telegram 版的槽位替换（宿主机/容器分离持有真实提示词）是为多租户隔离服务的；桌面插件同进程直接读取 `$DSH_HOME/prompt-custom.json`，该层不适用，未移植。回归测试在 `tests/prompt-anchor.test.mjs`。
+
 ## 技能库下载与人工智能调用
 
 技能库包含两个上游项目：
