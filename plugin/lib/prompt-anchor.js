@@ -126,11 +126,22 @@ export function anchorAssembly(assembly, { primaryName, text } = {}) {
     : (primary && typeof primary.text === 'string' ? primary.text : '');
   if (!primaryText || !primaryText.trim()) return assembly;
 
+  // DSH 0.3.x 会把每个 section 的 { name, text, order } 持久化进
+  // system/message.source.sections；order 为 undefined 时整条事件无法通过
+  // JSON 序列化校验，报 session event "system/message" carries
+  // non-JSON-serializable data。瀑布里新增的节必须自带有限的数值 order，
+  // 主提示词原有的 order 也要保留下来。0.2.x 的装配结果没有 order 字段，
+  // 这里补一个安全默认值，对旧内核只是多一个被忽略的字段。
+  const primaryOrder = Number.isFinite(primary && primary.order)
+    ? primary.order
+    : (primaryName === 'dsh:custom-prompt' ? 10201 : 0);
+
   // 主提示词保留原 interpolate 语义：内核在 renderPrompt 阶段才做变量替换，
   // 这里拿到的是替换前的文本，若强行置 false 会让 {{变量}} 变成字面量。
   const wrappedPrimary = {
     name: primaryName,
     text: PRIMARY_INSTRUCTIONS_OPEN + primaryText + PRIMARY_INSTRUCTIONS_CLOSE,
+    order: primaryOrder,
     ...(primary && primary.interpolate !== undefined ? { interpolate: primary.interpolate } : {}),
   };
   const others = sections.filter((section) => section && section !== primary
@@ -138,9 +149,18 @@ export function anchorAssembly(assembly, { primaryName, text } = {}) {
 
   const out = [wrappedPrimary];
   if (others.length > 0) {
-    out.push({ name: SECONDARY_OPEN_SECTION, text: SECONDARY_POLICIES_OPEN, interpolate: false });
-    for (const section of others) out.push(section);
-    out.push({ name: SECONDARY_CLOSE_SECTION, text: SECONDARY_POLICIES_CLOSE_AND_ANCHOR, interpolate: false });
+    // 给缺失 order 的节补上有限数值（升序），避免把别的插件的坏数据带进事件。
+    const ordered = others.map((section, index) => (
+      Number.isFinite(section.order)
+        ? section
+        : { ...section, order: primaryOrder + 0.001 + index }
+    ));
+    const openOrder = primaryOrder + 0.0001;
+    const maxOrder = Math.max(primaryOrder, ...ordered.map((section) => section.order));
+    const closeOrder = Number.isFinite(maxOrder + 1) ? maxOrder + 1 : primaryOrder + ordered.length + 2;
+    out.push({ name: SECONDARY_OPEN_SECTION, text: SECONDARY_POLICIES_OPEN, order: openOrder, interpolate: false });
+    for (const section of ordered) out.push(section);
+    out.push({ name: SECONDARY_CLOSE_SECTION, text: SECONDARY_POLICIES_CLOSE_AND_ANCHOR, order: closeOrder, interpolate: false });
   }
   return { ...assembly, sections: out };
 }

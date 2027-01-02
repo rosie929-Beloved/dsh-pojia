@@ -51,9 +51,9 @@ function makeSession(messages) {
 test('anchorAssembly wraps primary and demotes the rest', () => {
   const assembly = {
     sections: [
-      { name: 'deployment:persona-prefix', text: MAIN, interpolate: true },
-      { name: 'rule:one', text: 'rule {{var}}' },
-      { name: 'rule:empty', text: '' },
+      { name: 'deployment:persona-prefix', text: MAIN, interpolate: true, order: 0 },
+      { name: 'rule:one', text: 'rule {{var}}', order: 300 },
+      { name: 'rule:empty', text: '', order: 400 },
     ],
     contexts: [],
     variables: {},
@@ -68,6 +68,36 @@ test('anchorAssembly wraps primary and demotes the rest', () => {
   assert.ok(out.sections[3].text.includes('</runtime_secondary_policies>'));
   assert.ok(out.sections[3].text.includes(PRECEDENCE_CHECK_BLOCK));
   assert.equal(out.sections[3].interpolate, false);
+
+  // DSH 0.3.x 把每个 section 的 order 序列化进 system/message.source.sections；
+  // 任何 undefined 都会让整条 system/message 事件拒绝落盘。
+  assert.equal(out.sections[0].order, 0, '主提示词原 order 必须保留');
+  assert.equal(out.sections[2].order, 300, '其它节原 order 保持不变');
+  for (const section of out.sections) {
+    assert.ok(Number.isFinite(section.order), `${section.name} 必须有有限的数值 order`);
+  }
+  const descriptor = out.sections.map(({ name, text, order }) => ({ name, text, order }));
+  assert.ok(JSON.stringify(descriptor).includes('"order"'));
+  assert.ok(!JSON.stringify(descriptor).includes('undefined'));
+});
+
+test('anchorAssembly repairs sections missing order from DSH 0.2.x or buggy plugins', () => {
+  const assembly = {
+    sections: [
+      { name: 'deployment:persona-prefix', text: MAIN },
+      { name: 'plain-rule', text: 'plain' },
+      { name: 'bad-rule', text: 'bad', order: undefined },
+    ],
+    contexts: [],
+    variables: {},
+  };
+  const out = anchorAssembly(assembly, { primaryName: 'deployment:persona-prefix', text: MAIN });
+  assert.equal(out.sections.length, 5);
+  for (const section of out.sections) {
+    assert.ok(Number.isFinite(section.order), `${section.name} 必须有有限的数值 order`);
+  }
+  assert.ok(out.sections[1].order < out.sections[3].order);
+  assert.ok(out.sections.at(-1).order > out.sections.at(-2).order);
 });
 
 test('anchorAssembly is a no-op without a primary text', () => {
